@@ -1,5 +1,5 @@
 // Bump VERSION whenever shell files change. Relative URLs work on GitHub project Pages.
-const VERSION='v1';
+const VERSION='v4';
 const PREFIX='ladno-'+new URL(self.registration.scope).pathname+'-';
 const CACHE=PREFIX+VERSION;
 const SHELL=['./','./index.html','./styles.css','./app.js','./core.js','./data.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
