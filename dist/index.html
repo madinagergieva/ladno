@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#214e43">
+  <meta name="description" content="Одна песня и немного гитары каждый день. Простые аккорды, маленькие занятия и ваш первый репертуар.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ладно">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Ладно — немного гитары каждый день</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержимому</a>
+  <aside class="sidebar">
+    <a class="brand" href="#today" aria-label="Ладно — на главную"><span class="brand-icon">♮</span>ладно<span class="brand-period">.</span></a>
+    <p class="brand-caption">Маленькие шаги. Большая музыка.</p>
+    <nav class="navigation" aria-label="Главная навигация"></nav>
+    <div class="sidebar-footer"><div class="guitar-mini" aria-hidden="true">♪</div><b>Гитара начинается<br>с одной песни.</b><p>Пусть сегодня будет её день.</p><button class="text-button" data-action="install">Установить приложение</button></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><span class="topbar-note">ВАШ ЕЖЕДНЕВНЫЙ МУЗЫКАЛЬНЫЙ РИТУАЛ</span><a class="mobile-brand" href="#today">ладно.</a><div class="topbar-actions"><span id="connection" class="connection" aria-live="polite"></span><button class="icon-button" data-action="settings" aria-label="Настроить подборку" title="Настроить подборку"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button><span class="avatar" title="Ваш локальный профиль">Я</span></div></header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="page-footer"><span>По струнам — в своём темпе.</span><span>Сделано для первых песен</span></footer>
+  </div>
+  <nav class="mobile-navigation" aria-label="Мобильная навигация"></nav>
+  <dialog id="modal" aria-labelledby="modal-title"><button class="icon-button close-modal" data-action="close" aria-label="Закрыть">✕</button><div id="modal-content"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="no-script">Для подбора песен включите JavaScript в браузере.</p></noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

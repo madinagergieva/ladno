@@ -1,0 +1,9 @@
+{
+  "name": "ladno-guitar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Одна песня и немного гитары каждый день",
+  "scripts": { "start": "node scripts/serve.mjs", "test": "node --test", "check": "node --check dist/app.js && node --check dist/core.js && node --check dist/sw.js && node --test" },
+  "engines": { "node": ">=20" }
+}
