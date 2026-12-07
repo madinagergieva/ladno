@@ -103,8 +103,14 @@ function openModal(html, cls='') {
   stopSession(); $('#modal-content').innerHTML=html; modal.className=cls;
   if(!modal.open) modal.showModal(); document.body.classList.add('modal-open');
 }
-function closeModal() { modal.close(); }
-modal.addEventListener('close',()=>{stopSession();$('iframe',modal).forEach(frame=>frame.remove());document.body.classList.remove('modal-open');});
+function cleanupModal() {
+  stopSession();
+  modal.querySelectorAll('iframe').forEach(frame=>frame.remove());
+  document.body.classList.remove('modal-open');
+}
+function closeModal() { cleanupModal(); modal.close(); }
+modal.addEventListener('close',()=>{if(!modal.open)cleanupModal();});
+modal.addEventListener('cancel',cleanupModal);
 modal.addEventListener('click',e=> { if(e.target===modal) {const r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();} });
 function videoPlayer(song) {
   return '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+song.videoId+'?rel=0&amp;playsinline=1" title="Слушать: '+escape(song.artist+' — '+song.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="listen-note">Нажмите ▶ в плеере — песня зазвучит здесь. Нужен доступ к YouTube. Если запись недоступна, попробуйте ссылки ниже.</p>';
