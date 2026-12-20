@@ -1,3 +1,4 @@
+import {cachedLyrics} from './lyrics.js';
 import {CHORDS} from './data.js';
 
 export const patterns={
@@ -53,14 +54,21 @@ export function personalSong(raw){
     minutes:10,bpm:60,drill:chords.slice(0,8),note:'Личная запись · сохранена в этом браузере.',
     tip:'Сначала сыграйте переходы медленно, затем добавьте голос.'};
 }
+
 export function sheetFor(song,state){
-  return song.personal?song.sheet:state.sheets[song.id]??song.sheet??'';
+  return song.personal?song.sheet:state.sheets[song.id]??song.sheet??cachedLyrics(song.id);
 }
+const lookup=`<div class="lookup-box"><button type="button" class="soft-button lookup">Найти текст</button>
+  <p class="lookup-status" role="status">Для поиска в LRCLIB нужны название и исполнитель.</p></div>`;
+
 export function chart(song,state){
   const text=sheetFor(song,state);
+  const marked=chordsOf(text).length>0;
+  const online=text&&!song.personal&&!song.sheet&&!state.sheets[song.id];
   return `<details class="chart" open><summary>Текст и аккорды</summary>
-    ${text?`<p>Меняйте аккорд на слоге под его обозначением.</p><div class="lyrics">${sheetHTML(text)}</div>`:
-    `<p>Учебная последовательность переходов</p><strong class="pattern">${escape(patterns[song.id]||song.chords.join(' → '))}</strong><p>Добавьте слова, чтобы видеть смены аккордов над текстом.</p>`}
+    ${!marked&&patterns[song.id]?`<p>Учебная последовательность переходов</p><strong class="pattern">${escape(patterns[song.id])}</strong>`:''}
+    ${text?`<p>${marked?'Меняйте аккорд на слоге под его обозначением.':(online?'Текст из LRCLIB. ':'')+'Аккорды над словами можно добавить в редакторе.'}</p>
+    <div class="lyrics">${online?'<div class="verbatim">'+escape(text)+'</div>':sheetHTML(text)}</div>`:lookup}
     <button class="soft-button" data-edit="${song.id}">${song.personal?'Редактировать песню':text?'Редактировать текст':'+ Добавить текст'}</button>
   </details>`;
 }
@@ -75,6 +83,7 @@ export function editor(song,state){
     <label>Язык<select name="lang"><option value="ru">Русский</option><option value="en" ${song?.lang==='en'?'selected':''}>Другой</option></select></label>
     <label>Ссылка на YouTube · по желанию<input name="video" value="${song?.videoId?'https://youtu.be/'+song.videoId:''}"></label>`:''}
     <label for="words">Текст и аккорды</label>
+    ${lookup}
     <p>Поставьте курсор перед слогом и нажмите аккорд. Можно вписать его вручную, например [Am] или [F#]. Начните заголовок с # и пробела.</p>
     <div class="chord-row">${Object.keys(CHORDS).map(c=>`<button type="button" class="chord-pill" data-insert="${c}">${c}</button>`).join('')}</div>
     <textarea id="words" name="sheet" rows="6" maxlength="30000" placeholder="[Am]Тихий вечер, [G]свет в окне">${escape(song?sheetFor(song,state):'')}</textarea>

@@ -49,3 +49,23 @@ test('each arrangement uses its lesson chords',()=>{
     assert.deepEqual(new Set(labels),new Set(song.chords));
   }
 });
+
+import {selectLyrics,searchLyrics} from '../dist/lyrics.js';
+test('lyrics match title and artist, skip covers and instrumental tracks',()=>{
+  const entry={trackName:"It’s Me",artistName:'Ёж',plainLyrics:'line 1\r\nline 2'};
+  const rows=[{...entry,trackName:'It’s Me live',plainLyrics:'wrong'},
+    {...entry,artistName:'Кавер',plainLyrics:'wrong'},{...entry,instrumental:true,plainLyrics:'wrong'},entry];
+  assert.equal(selectLyrics(rows,"It's me",'еж'),'line 1\nline 2');
+  assert.equal(selectLyrics(rows,'Me','еж'),'');
+  assert.equal(selectLyrics(rows,'It’s Me',''),'');
+  assert.equal(selectLyrics([{...entry,plainLyrics:null,syncedLyrics:'[00:02.30]one\n[00:04.25]two'}],'It’s Me','Ёж'),'one\ntwo');
+});
+test('lyrics query sends only encoded title and artist and handles service errors',async t=>{
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response('[]'));
+  assert.equal(await searchLyrics('A & B','Рок'), '');
+  const [url,options]=mock.mock.calls[0].arguments;
+  assert.deepEqual(Object.fromEntries(new URL(url).searchParams),{track_name:'A & B',artist_name:'Рок'});
+  assert.equal(options.credentials,'omit');
+  mock.mock.mockImplementation(async()=>new Response('',{status:429}));
+  await assert.rejects(searchLyrics('A','B'),/429/);
+});

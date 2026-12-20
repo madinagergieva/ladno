@@ -1,3 +1,5 @@
+import {bindSearch,cacheLyrics} from './lyrics.js';
+let cancelSearch=null;
 import {mountTuner,tunerHTML} from './tuner.js';
 import {alignRows,escape,personalSong,editor,chart,sheetHTML,youtubeId,sheetFor,chordsOf} from './songbook.js';
 let disposeTuner=null, demo=null;
@@ -107,6 +109,7 @@ function render() {
   document.title=`${navItems.find(([id])=>id===page)[2]} · Ладно`;
 }
 function stopExtras(){
+  cancelSearch?.();cancelSearch=null;
   disposeTuner?.();disposeTuner=null;
   demo?.close();demo=null;
 }
@@ -141,6 +144,23 @@ function openSong(id) {
   const song=findSong(id); if(!song)return;
   const diagrams=[...new Set([...song.chords,...chordsOf(sheetFor(song,state))])].filter(c=>Object.hasOwn(CHORDS,c));
   openModal(`<div class="lesson-heading">${art(song)}<div><div class="eyebrow">ВАШЕ НЕБОЛЬШОЕ ЗАНЯТИЕ</div><h2 id="modal-title">${escape(song.title)}</h2><p>${escape(song.artist)} · ${song.minutes} минут</p><span class="badge">${song.personal?'Моя песня':'Без баррэ'}</span></div></div><p class="lesson-note">${song.note}</p><details class="listen-details"><summary>${icon('music')} ${song.videoId?'Послушать песню':song.personal?'Найти запись':'Послушать аккорды'}</summary><div class="inline-player" data-player-song="${song.id}"></div>${listeningLinks(song)}</details>${chart(song,state)}${diagrams.length?`<div class="lesson-chords">${diagrams.map(c=>`<div><b>${c}</b>${chordDiagram(c)}</div>`).join('')}</div><p class="diagram-caption">Струны слева направо: от толстой к тонкой. ○ — открытая, × — не играть. Цифры в кружках — пальцы.</p>`:''}${song.drill.length?`<section class="practice-exercise"><h3>Сначала — простое упражнение</h3><p>Каждый аккорд — один такт. Четыре ровных удара вниз: <strong>↓ ↓ ↓ ↓</strong></p><div class="drill">${song.drill.map(c=>`<span>${c}</span>`).join('')}</div><p>${song.tip}</p></section>`:''}<div class="lesson-tools"><section><h3>Метроном <span class="muted">4/4</span></h3><div class="metronome"><button class="icon-button" data-action="metro" id="metro-toggle" aria-label="Включить метроном" aria-pressed="false">${icon('play')}</button><label><input id="tempo" type="number" min="40" max="160" value="${song.bpm}" inputmode="numeric" aria-label="Темп метронома, ударов в минуту"><span>уд/мин</span></label><div class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><small>Учебный темп — можно играть медленнее записи.</small></section><section><h3>Время для музыки</h3><div class="timer"><span id="timer-display">${song.minutes}:00</span><button class="soft-button" data-action="timer" id="timer-toggle">Начать</button></div><small>2 мин — формы, 3 — переходы, остальное — песня.</small></section></div>${song.personal?'':`<details class="arrangement"><summary>О версии песни</summary><p>${song.arrangement}</p><p>Учебная схема может отличаться от оригинала.</p></details>`}<div class="lesson-footer">${song.personal?`<button class="soft-button" data-edit="${id}">Редактировать</button>`:`<a class="soft-button" href="${song.source}" target="_blank" rel="noopener noreferrer">${icon('book')} ${song.sheet?'':'Разбор: '}${song.sourceName}</a>`}<button class="primary-button" data-complete="${song.id}">${icon('check')} ${state.practice[currentDay]?.includes(song.id)?'Сегодня уже отмечено':'Я позанимался'}</button></div>`,'lesson-modal');
+  const box=$('.chart .lookup-box',modal);
+  if(box){
+    cancelSearch=bindSearch(box,()=>[song.title,song.artist==='Моя песня'?'':song.artist],text=>{
+      const current=findSong(id);
+      if(!current||sheetFor(current,state)||current.title!==song.title||current.artist!==song.artist)
+        return 'Запись изменилась. Откройте песню заново.';
+      let saved;
+      if(song.personal){
+        current.sheet=text;
+        save();saved=storageOK;
+      }else saved=cacheLyrics(id,text);
+      $('.chart',modal).outerHTML=chart(current,state);
+      if(!saved) $('.chart p',modal).textContent='Не удалось сохранить текст на устройстве. Он доступен до закрытия страницы.';
+      updateResults();
+      return '';
+    },!song.personal);
+  }
   session={songId:id,remaining:song.minutes*60,deadline:0,timer:null,audio:null,metroTimer:null,beat:0,tempo:song.bpm,visualTimers:[]};
 }
 function openSettings() {
@@ -249,6 +269,16 @@ function openEditor(song){
   const preview=()=>{$('#preview').innerHTML=sheetHTML(words.value);};
   preview();
   const align=$('.align',form);
+  cancelSearch=bindSearch(form,()=>{
+    if(song&&!song.personal)return [song.title,song.artist];
+    const artist=form.elements.artist.value.trim();
+    return [form.elements.title.value.trim(),artist==='Моя песня'?'':artist];
+  },text=>{
+    if(words.value.trim()&&!confirm('Заменить текущий текст и разметку аккордов найденным текстом?'))
+      return 'Сохранён прежний текст.';
+    words.value=text;words.oninput();
+    return 'Текст из LRCLIB добавлен. Нажмите «Сохранить», чтобы оставить его в песне.';
+  });
   let original;
   align.onclick=()=>{
     if(original!==undefined){

@@ -66,3 +66,7 @@
 #song-form .align{margin:12px 0;line-height:1.55}
 #words{font-family:monospace;tab-size:4}
 .syllable:after{content:'\200b'}
+.verbatim{white-space:pre-wrap;line-height:1.75}
+.lookup-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.lookup-box .lookup{margin:0;flex-shrink:0}
+.lookup-box p.lookup-status{flex:1 1 190px;margin:0;font-size:.81rem}

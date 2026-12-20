@@ -1,8 +1,8 @@
 // Bump VERSION whenever shell files change. Relative URLs work on GitHub project Pages.
-const VERSION='v6';
+const VERSION='v7';
 const PREFIX='ladno-'+new URL(self.registration.scope).pathname+'-';
 const CACHE=PREFIX+VERSION;
-const SHELL=['./','./index.html','./styles.css','./app.js','./core.js','./data.js','./songbook.js','./tuner.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const SHELL=['./','./index.html','./styles.css','./app.js','./core.js','./data.js','./songbook.js','./lyrics.js','./tuner.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   await Promise.all((await caches.keys()).filter(key=>key.startsWith(PREFIX)&&key!==CACHE).map(key=>caches.delete(key)));
