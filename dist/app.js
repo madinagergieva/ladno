@@ -1,9 +1,13 @@
+import {mountTuner,tunerHTML} from './tuner.js';
+import {alignRows,escape,personalSong,editor,chart,sheetHTML,youtubeId,sheetFor,chordsOf} from './songbook.js';
+let disposeTuner=null, demo=null;
+const catalog=()=>[...state.custom,...SONGS];
+const findSong=id=>catalog().find(s=>s.id===id);
 import { CHORDS, SONGS, TIPS } from './data.js';
 import { STORAGE_KEY, defaults, normalizeState, dateKey, dayNumber, shiftDay, dailySongs, unknownChords, recordPractice, getStats, filterSongs } from './core.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const escape = text => String(text).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
   music:'<path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>',
@@ -22,7 +26,7 @@ const icon = (name, cls='') => `<svg class="icon ${cls}" viewBox="0 0 24 24" fil
 const navItems = [['today','sun','Сегодня'],['library','music','Все песни'],['favorites','heart','Избранное'],['chords','chord','Аккорды'],['progress','chart','Мой прогресс']];
 let state = defaults(), storageOK = true;
 try { const stored = localStorage.getItem(STORAGE_KEY); if (stored) state = normalizeState(JSON.parse(stored)); } catch { storageOK = false; }
-let currentDay = dateKey(), page = 'today', filters = {query:'',language:'all',maxChords:8}, toastHandle, deferredInstall, session = null;
+let currentDay = dateKey(), page = 'today', filters = {query:'',language:'all',maxChords:Infinity}, toastHandle, deferredInstall, session = null;
 const modal = $('#modal');
 
 function save() {
@@ -52,7 +56,7 @@ function reason(song) {
 }
 function songCard(song) {
   const done=state.practice[currentDay]?.includes(song.id);
-  return `<article class="song-card"><div class="card-cover"><button class="art-button" data-song="${song.id}" aria-label="Разучить ${escape(song.title)}">${art(song)}</button>${favoriteButton(song)}<span class="cover-label">${song.chords.length} аккорда · без баррэ</span></div><div class="song-card-body"><span class="small-meta">${song.genre}${done?' · Сегодня сыграно':''}</span><h3><button class="title-button" data-song="${song.id}">${escape(song.title)}</button></h3><p>${escape(song.artist)}</p><div class="card-bottom"><div class="chord-row">${chordTags(song)}</div><span class="small-meta">${song.minutes} мин</span></div><button class="listen-card" data-listen="${song.id}">${icon('music')} Послушать</button></div></article>`;
+  return `<article class="song-card"><div class="card-cover"><button class="art-button" data-song="${song.id}" aria-label="Разучить ${escape(song.title)}">${art(song)}</button>${favoriteButton(song)}<span class="cover-label">${song.chords.length?song.chords.length+' '+plural(song.chords.length,'аккорд','аккорда','аккордов'):'Моя песня'}${song.personal?'':' · без баррэ'}</span></div><div class="song-card-body"><span class="small-meta">${song.genre}${sheetFor(song,state)?' · С текстом':''}${done?' · Сегодня сыграно':''}</span><h3><button class="title-button" data-song="${song.id}">${escape(song.title)}</button></h3><p>${escape(song.artist)}</p><div class="card-bottom"><div class="chord-row">${chordTags(song)}</div><span class="small-meta">${song.minutes} мин</span></div><button class="listen-card" data-listen="${song.id}">${icon('music')} ${song.videoId?'Послушать':song.personal?'Найти запись':'Послушать аккорды'}</button></div></article>`;
 }
 function heading(kicker,title,subtitle,extra='') { return `<div class="page-heading"><div><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${subtitle}</p></div>${extra}</div>`; }
 function week() {
@@ -64,7 +68,7 @@ function renderToday() {
   const song=selected[0], stats=getStats(state,currentDay), [tipTitle,tip]=TIPS[dayNumber(currentDay)%TIPS.length];
   const suggestions=SONGS.filter(s=>!selected.includes(s) && (state.settings.language==='mix'||s.lang===state.settings.language)).sort((a,b)=>unknownChords(a,state.settings).length-unknownChords(b,state.settings).length).slice(0,3);
   return `${heading(new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',weekday:'long'}).format(new Date()),'Сегодня звучишь ты.','Одна песня, немного практики — и музыка становится ближе.',`<button class="soft-button" data-action="settings">${icon('spark')} Моя подборка</button>`)}
-  <div class="today-layout"><div class="daily-stack"><section class="daily-song"><div class="daily-copy"><span class="hero-eyebrow">${icon('sun')} ПЕСНЯ ДНЯ</span><h2>${escape(song.title)}</h2><p class="hero-artist">${escape(song.artist)}</p><div class="hero-tags"><span>${icon('clock')} ${song.minutes} минут</span><span>Без баррэ</span></div><div class="chord-row hero-chords">${chordTags(song,true)}</div><p class="hero-reason">${reason(song)}</p><div class="hero-buttons"><button class="primary-button light" data-song="${song.id}">${icon('play')} ${state.practice[currentDay]?.includes(song.id)?'Сыграть ещё раз':'Начать играть'}</button>${favoriteButton(song)}</div><button class="hero-listen" data-listen="${song.id}">${icon('music')} Послушать песню</button></div><div class="hero-art">${art(song)}<div class="rotating-note">в своём темпе <span>✦</span></div></div></section>
+  <div class="today-layout"><div class="daily-stack"><section class="daily-song"><div class="daily-copy"><span class="hero-eyebrow">${icon('sun')} ПЕСНЯ ДНЯ</span><h2>${escape(song.title)}</h2><p class="hero-artist">${escape(song.artist)}</p><div class="hero-tags"><span>${icon('clock')} ${song.minutes} минут</span><span>Без баррэ</span></div><div class="chord-row hero-chords">${chordTags(song,true)}</div><p class="hero-reason">${reason(song)}</p><div class="hero-buttons"><button class="primary-button light" data-song="${song.id}">${icon('play')} ${state.practice[currentDay]?.includes(song.id)?'Сыграть ещё раз':'Начать играть'}</button>${favoriteButton(song)}</div><button class="hero-listen" data-listen="${song.id}">${icon('music')} ${song.videoId?'Послушать песню':song.personal?'Найти запись':'Послушать аккорды'}</button></div><div class="hero-art">${art(song)}<div class="rotating-note">в своём темпе <span>✦</span></div></div></section>
   ${selected[1]?`<section class="second-song">${art(selected[1])}<div><span class="eyebrow">ЕЩЁ ОДНА НА СЕГОДНЯ</span><h3>${escape(selected[1].title)}</h3><p>${escape(selected[1].artist)} · ${selected[1].chords.join(' / ')}</p></div><button class="icon-button" data-song="${selected[1].id}" aria-label="Разучить ${escape(selected[1].title)}">${icon('play')}</button></section>`:''}
   <div class="reassurance">${icon('check')} ${selected.length===1?'Одна песня в день.':'Две песни в день.'} Никакой гонки — только удовольствие от игры.</div></div>
   <aside class="today-aside"><section class="habit-card"><div class="section-label">ВАШ РИТМ ${icon('chart')}</div><div class="streak-number">${stats.streak}<span>${plural(stats.streak,'день подряд','дня подряд','дней подряд')}</span></div><div class="week">${week()}</div><p>${stats.streak?'Продолжайте в своём темпе. Каждый день с гитарой имеет значение.':'Первый день — отличный день, чтобы начать.'}</p></section><section class="tip-card"><span class="tip-icon">${icon('spark')}</span><div><h3>${tipTitle}</h3><p>${tip}</p></div></section></aside></div>
@@ -72,12 +76,15 @@ function renderToday() {
   <section class="chord-banner"><div class="banner-symbol" aria-hidden="true">Am</div><div><h3>Большая музыка начинается с простых аккордов</h3><p>Посмотрите, куда поставить пальцы. И попробуйте ещё раз.</p></div><a class="soft-button" href="#chords">Открыть аккорды</a></section>`;
 }
 function renderLibrary(favorites=false) {
-  return `${heading(favorites?'ВАШ ЛИЧНЫЙ РЕПЕРТУАР':'МАЛЕНЬКАЯ КОЛЛЕКЦИЯ ДЛЯ БОЛЬШОГО НАЧАЛА',favorites?'Любимые — всегда рядом.':'Найдите свою песню.',favorites?'Сохраняйте то, что хочется сыграть ещё раз.':'Русские и зарубежные песни. Только открытые аккорды, без баррэ.')}
-    <div class="library-tools"><label class="search-field">${icon('search')}<input id="song-search" type="search" placeholder="Песня или исполнитель" aria-label="Найти песню" value="${escape(filters.query)}"></label><div class="filter-buttons" aria-label="Язык песен">${[['all','Все'],['ru','На русском'],['en','Зарубежные']].map(([value,label])=>`<button data-filter="${value}" aria-pressed="${filters.language===value}" class="${filters.language===value?'active':''}">${label}</button>`).join('')}</div><label class="select-label"><span class="sr-only">Число аккордов</span><select id="max-chords"><option value="8" ${filters.maxChords===8?'selected':''}>Все аккорды</option><option value="3" ${filters.maxChords===3?'selected':''}>До 3 аккордов</option><option value="4" ${filters.maxChords===4?'selected':''}>До 4 аккордов</option></select></label></div><div id="library-results"></div>`;
+  return `${heading(favorites?'ВАШ ЛИЧНЫЙ РЕПЕРТУАР':'МАЛЕНЬКАЯ КОЛЛЕКЦИЯ ДЛЯ БОЛЬШОГО НАЧАЛА',favorites?'Любимые — всегда рядом.':'Найдите свою песню.',favorites?'Сохраняйте то, что хочется сыграть ещё раз.':'Русские и зарубежные песни. Найдите знакомую мелодию или добавьте свою.')}
+    <div class="book-actions"><button class="primary-button" data-action="add">＋ Добавить песню</button>
+    <button class="soft-button" data-action="mine" aria-pressed="${!!filters.mine}">Мои песни · ${state.custom.length}</button>
+    <button class="soft-button" data-action="lyrics" aria-pressed="${!!filters.lyrics}">С текстом</button></div>
+    <div class="library-tools"><label class="search-field">${icon('search')}<input id="song-search" type="search" placeholder="Песня или исполнитель" aria-label="Найти песню" value="${escape(filters.query)}"></label><div class="filter-buttons" aria-label="Язык песен">${[['all','Все'],['ru','На русском'],['en','Зарубежные']].map(([value,label])=>`<button data-filter="${value}" aria-pressed="${filters.language===value}" class="${filters.language===value?'active':''}">${label}</button>`).join('')}</div><label class="select-label"><span class="sr-only">Число аккордов</span><select id="max-chords"><option value="Infinity" ${filters.maxChords===Infinity?'selected':''}>Все аккорды</option><option value="3" ${filters.maxChords===3?'selected':''}>До 3 аккордов</option><option value="4" ${filters.maxChords===4?'selected':''}>До 4 аккордов</option></select></label></div><div id="library-results"></div>`;
 }
 function updateResults() {
   const target=$('#library-results'); if(!target) return;
-  const list=filterSongs({...filters,favorites:page==='favorites'?state.favorites:null});
+  const list=filterSongs({...filters,catalog:(filters.mine?state.custom:catalog()).filter(song=>!filters.lyrics||sheetFor(song,state)),favorites:page==='favorites'?state.favorites:null});
   target.innerHTML=`<p class="result-count" role="status">Песен: ${list.length}</p>${list.length?`<div class="song-grid">${list.map(songCard).join('')}</div>`:`<div class="empty-state">${icon(page==='favorites'?'heart':'search')}<h2>${page==='favorites'&&!state.favorites.length?'Здесь будут ваши любимые песни':'Пока ничего не нашлось'}</h2><p>${page==='favorites'&&!state.favorites.length?'Нажмите на сердечко у песни, чтобы сохранить её.':'Попробуйте другой запрос или снимите фильтры.'}</p><button class="soft-button" data-action="${page==='favorites'&&!state.favorites.length?'browse':'reset-filters'}">${page==='favorites'&&!state.favorites.length?'Посмотреть песни':'Сбросить фильтры'}</button></div>`}`;
 }
 function chordDiagram(name) {
@@ -89,7 +96,7 @@ function renderChords() {
 }
 function renderProgress() {
   const stats=getStats(state,currentDay), days=Object.entries(state.practice).filter(([,songs])=>songs.length).sort(([a],[b])=>b.localeCompare(a));
-  return `${heading('КАЖДЫЙ МАЛЕНЬКИЙ ШАГ СЧИТАЕТСЯ','Музыка входит в привычку.','Здесь сохраняются занятия, которые вы отметили после практики.')}<div class="stats-grid">${[[stats.days,plural(stats.days,'день с гитарой','дня с гитарой','дней с гитарой')],[stats.songs,plural(stats.songs,'песня в репертуаре','песни в репертуаре','песен в репертуаре')],[stats.streak,plural(stats.streak,'день подряд','дня подряд','дней подряд')]].map(([n,label])=>`<section class="stat-box"><b>${n}</b><span>${label}</span></section>`).join('')}</div><section class="history-section"><h2>Ваши занятия</h2>${days.length?days.slice(0,60).map(([date,songs])=>`<div class="history-day"><time datetime="${date}">${new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00'))}</time><div>${songs.map(id=>{const s=SONGS.find(s=>s.id===id);return `<button class="history-song" data-song="${id}">${icon('check')}<span><b>${escape(s.title)}</b><small>${escape(s.artist)}</small></span>${icon('play')}</button>`;}).join('')}</div></div>`).join(''):`<div class="empty-state">${icon('music')}<h3>Всё начинается с первого аккорда</h3><p>Откройте песню дня, немного поиграйте и отметьте занятие.</p><a class="primary-button" href="#today">К песне дня</a></div>`}</section><p class="help-note">Прогресс хранится в этом браузере. На другом устройстве будет свой профиль; синхронизации между устройствами пока нет.</p>`;
+  return `${heading('КАЖДЫЙ МАЛЕНЬКИЙ ШАГ СЧИТАЕТСЯ','Музыка входит в привычку.','Здесь сохраняются занятия, которые вы отметили после практики.')}<div class="stats-grid">${[[stats.days,plural(stats.days,'день с гитарой','дня с гитарой','дней с гитарой')],[stats.songs,plural(stats.songs,'песня в репертуаре','песни в репертуаре','песен в репертуаре')],[stats.streak,plural(stats.streak,'день подряд','дня подряд','дней подряд')]].map(([n,label])=>`<section class="stat-box"><b>${n}</b><span>${label}</span></section>`).join('')}</div><section class="history-section"><h2>Ваши занятия</h2>${days.length?days.slice(0,60).map(([date,songs])=>`<div class="history-day"><time datetime="${date}">${new Intl.DateTimeFormat('ru',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00'))}</time><div>${songs.map(id=>{const s=findSong(id);return `<button class="history-song" data-song="${id}">${icon('check')}<span><b>${escape(s.title)}</b><small>${escape(s.artist)}</small></span>${icon('play')}</button>`;}).join('')}</div></div>`).join(''):`<div class="empty-state">${icon('music')}<h3>Всё начинается с первого аккорда</h3><p>Откройте песню дня, немного поиграйте и отметьте занятие.</p><a class="primary-button" href="#today">К песне дня</a></div>`}</section><p class="help-note">Прогресс хранится в этом браузере. На другом устройстве будет свой профиль; синхронизации между устройствами пока нет.</p>`;
 }
 function render() {
   const requested=location.hash.slice(1)||'today'; page=navItems.some(([id])=>id===requested)?requested:'today';
@@ -99,11 +106,17 @@ function render() {
   updateResults(); updateConnection();
   document.title=`${navItems.find(([id])=>id===page)[2]} · Ладно`;
 }
+function stopExtras(){
+  disposeTuner?.();disposeTuner=null;
+  demo?.close();demo=null;
+}
 function openModal(html, cls='') {
+  stopExtras();modal.scrollTop=0;
   stopSession(); $('#modal-content').innerHTML=html; modal.className=cls;
   if(!modal.open) modal.showModal(); document.body.classList.add('modal-open');
 }
 function cleanupModal() {
+  stopExtras();
   stopSession();
   modal.querySelectorAll('iframe').forEach(frame=>frame.remove());
   document.body.classList.remove('modal-open');
@@ -113,6 +126,7 @@ modal.addEventListener('close',()=>{if(!modal.open)cleanupModal();});
 modal.addEventListener('cancel',cleanupModal);
 modal.addEventListener('click',e=> { if(e.target===modal) {const r=modal.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();} });
 function videoPlayer(song) {
+  if(!song.videoId)return song.personal?'':`<button class="soft-button" data-demo="${song.id}">▶ Сыграть переходы</button><p class="listen-note">Учебное звучание аккордов без вокала.</p>`;
   return '<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+song.videoId+'?rel=0&amp;playsinline=1" title="Слушать: '+escape(song.artist+' — '+song.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p class="listen-note">Нажмите ▶ в плеере — песня зазвучит здесь. Нужен доступ к YouTube. Если запись недоступна, попробуйте ссылки ниже.</p>';
 }
 function listeningLinks(song) {
@@ -120,12 +134,13 @@ function listeningLinks(song) {
   return '<div class="listening-links"><a class="soft-button" href="https://music.yandex.ru/search?text='+query+'&amp;type=tracks" target="_blank" rel="noopener noreferrer">Яндекс Музыка</a><a class="soft-button" href="https://music.youtube.com/search?q='+query+'" target="_blank" rel="noopener noreferrer">YouTube Music</a></div><p class="listen-note">Запасные ссылки откроют песню в музыкальном сервисе.</p>';
 }
 function openListen(id) {
-  const song=SONGS.find(s=>s.id===id); if(!song)return;
+  const song=findSong(id); if(!song)return;
   openModal('<div class="lesson-heading">'+art(song)+'<div><div class="eyebrow">СНАЧАЛА ПОСЛУШАЕМ</div><h2 id="modal-title">'+escape(song.title)+'</h2><p>'+escape(song.artist)+'</p></div></div>'+videoPlayer(song)+listeningLinks(song),'player-modal');
 }
 function openSong(id) {
-  const song=SONGS.find(s=>s.id===id); if(!song)return;
-  openModal(`<div class="lesson-heading">${art(song)}<div><div class="eyebrow">ВАШЕ НЕБОЛЬШОЕ ЗАНЯТИЕ</div><h2 id="modal-title">${escape(song.title)}</h2><p>${escape(song.artist)} · ${song.minutes} минут</p><span class="badge">Без баррэ</span></div></div><p class="lesson-note">${song.note}</p><details class="listen-details"><summary>${icon('music')} Послушать песню</summary><div class="inline-player" data-player-song="${song.id}"></div>${listeningLinks(song)}</details><div class="lesson-chords">${song.chords.map(c=>`<div><b>${c}</b>${chordDiagram(c)}</div>`).join('')}</div><p class="diagram-caption">Струны слева направо: от толстой к тонкой. ○ — открытая, × — не играть. Цифры в кружках — пальцы.</p><section class="practice-exercise"><h3>Сначала — простое упражнение</h3><p>Каждый аккорд — один такт. Четыре ровных удара вниз: <strong>↓ ↓ ↓ ↓</strong></p><div class="drill">${song.drill.map(c=>`<span>${c}</span>`).join('')}</div><p>${song.tip}</p></section><div class="lesson-tools"><section><h3>Метроном <span class="muted">4/4</span></h3><div class="metronome"><button class="icon-button" data-action="metro" id="metro-toggle" aria-label="Включить метроном" aria-pressed="false">${icon('play')}</button><label><input id="tempo" type="number" min="40" max="160" value="${song.bpm}" inputmode="numeric" aria-label="Темп метронома, ударов в минуту"><span>уд/мин</span></label><div class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><small>Учебный темп — можно играть медленнее записи.</small></section><section><h3>Время для музыки</h3><div class="timer"><span id="timer-display">${song.minutes}:00</span><button class="soft-button" data-action="timer" id="timer-toggle">Начать</button></div><small>2 мин — формы, 3 — переходы, остальное — песня.</small></section></div><details class="arrangement"><summary>О версии песни и полном разборе</summary><p>${song.arrangement}</p><p>Упражнение выше тренирует смену аккордов. Полную структуру, слова и ритм смотрите в разборе автора урока. Для внешних ссылок нужен интернет; часть материалов может требовать регистрации.</p></details><div class="lesson-footer"><a class="soft-button" href="${song.source}" target="_blank" rel="noopener noreferrer">${icon('book')} Разбор: ${song.sourceName}</a><button class="primary-button" data-complete="${song.id}">${icon('check')} ${state.practice[currentDay]?.includes(song.id)?'Сегодня уже отмечено':'Я позанимался'}</button></div>`,'lesson-modal');
+  const song=findSong(id); if(!song)return;
+  const diagrams=[...new Set([...song.chords,...chordsOf(sheetFor(song,state))])].filter(c=>Object.hasOwn(CHORDS,c));
+  openModal(`<div class="lesson-heading">${art(song)}<div><div class="eyebrow">ВАШЕ НЕБОЛЬШОЕ ЗАНЯТИЕ</div><h2 id="modal-title">${escape(song.title)}</h2><p>${escape(song.artist)} · ${song.minutes} минут</p><span class="badge">${song.personal?'Моя песня':'Без баррэ'}</span></div></div><p class="lesson-note">${song.note}</p><details class="listen-details"><summary>${icon('music')} ${song.videoId?'Послушать песню':song.personal?'Найти запись':'Послушать аккорды'}</summary><div class="inline-player" data-player-song="${song.id}"></div>${listeningLinks(song)}</details>${chart(song,state)}${diagrams.length?`<div class="lesson-chords">${diagrams.map(c=>`<div><b>${c}</b>${chordDiagram(c)}</div>`).join('')}</div><p class="diagram-caption">Струны слева направо: от толстой к тонкой. ○ — открытая, × — не играть. Цифры в кружках — пальцы.</p>`:''}${song.drill.length?`<section class="practice-exercise"><h3>Сначала — простое упражнение</h3><p>Каждый аккорд — один такт. Четыре ровных удара вниз: <strong>↓ ↓ ↓ ↓</strong></p><div class="drill">${song.drill.map(c=>`<span>${c}</span>`).join('')}</div><p>${song.tip}</p></section>`:''}<div class="lesson-tools"><section><h3>Метроном <span class="muted">4/4</span></h3><div class="metronome"><button class="icon-button" data-action="metro" id="metro-toggle" aria-label="Включить метроном" aria-pressed="false">${icon('play')}</button><label><input id="tempo" type="number" min="40" max="160" value="${song.bpm}" inputmode="numeric" aria-label="Темп метронома, ударов в минуту"><span>уд/мин</span></label><div class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><small>Учебный темп — можно играть медленнее записи.</small></section><section><h3>Время для музыки</h3><div class="timer"><span id="timer-display">${song.minutes}:00</span><button class="soft-button" data-action="timer" id="timer-toggle">Начать</button></div><small>2 мин — формы, 3 — переходы, остальное — песня.</small></section></div>${song.personal?'':`<details class="arrangement"><summary>О версии песни</summary><p>${song.arrangement}</p><p>Учебная схема может отличаться от оригинала.</p></details>`}<div class="lesson-footer">${song.personal?`<button class="soft-button" data-edit="${id}">Редактировать</button>`:`<a class="soft-button" href="${song.source}" target="_blank" rel="noopener noreferrer">${icon('book')} ${song.sheet?'':'Разбор: '}${song.sourceName}</a>`}<button class="primary-button" data-complete="${song.id}">${icon('check')} ${state.practice[currentDay]?.includes(song.id)?'Сегодня уже отмечено':'Я позанимался'}</button></div>`,'lesson-modal');
   session={songId:id,remaining:song.minutes*60,deadline:0,timer:null,audio:null,metroTimer:null,beat:0,tempo:song.bpm,visualTimers:[]};
 }
 function openSettings() {
@@ -174,6 +189,8 @@ function refreshDay() {const key=dateKey();if(key!==currentDay){currentDay=key;r
 document.addEventListener('click',e=>{
   const target=e.target.closest('button,a');if(!target)return;
   if(target.classList.contains('skip-link')){e.preventDefault();$('#main').focus();return;}
+  if(target.dataset.edit){openEditor(findSong(target.dataset.edit));return;}
+  if(target.dataset.demo){playDemo(findSong(target.dataset.demo),target);return;}
   if(target.dataset.song){openSong(target.dataset.song);return;}
   if(target.dataset.listen){openListen(target.dataset.listen);return;}
   if(target.dataset.favorite){const id=target.dataset.favorite;state.favorites=state.favorites.includes(id)?state.favorites.filter(s=>s!==id):[...state.favorites,id];save();render();return;}
@@ -182,16 +199,23 @@ document.addEventListener('click',e=>{
   if(target.dataset.filter){filters.language=target.dataset.filter;$$('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter===filters.language);b.setAttribute('aria-pressed',String(b.dataset.filter===filters.language));});updateResults();return;}
   if(target.dataset.complete){refreshDay();recordPractice(state,target.dataset.complete,currentDay);save();closeModal();render();toast('Ещё один маленький шаг! Занятие сохранено.');return;}
   switch(target.dataset.action){
+    case 'tuner':openModal(tunerHTML(),'tuner-modal');disposeTuner=mountTuner(modal);break;
+    case 'add':openEditor();break;
+    case 'mine':case 'lyrics':{
+      const key=target.dataset.action;
+      filters[key]=!filters[key];target.setAttribute('aria-pressed',filters[key]);updateResults();break;
+    }
     case 'settings':openSettings();break;case 'close':closeModal();break;case 'install':showInstall();break;
     case 'timer':toggleTimer();break;case 'metro':toggleMetronome();break;
     case 'browse':location.hash='library';break;
-    case 'reset-filters':filters={query:'',language:'all',maxChords:8};render();break;
+    case 'reset-filters':filters={query:'',language:'all',maxChords:Infinity};render();break;
   }
 });
 document.addEventListener('toggle',e=>{
   if(!e.target.matches?.('.listen-details'))return;
   const holder=$('.inline-player',e.target);if(!holder)return;
-  const song=SONGS.find(s=>s.id===holder.dataset.playerSong);
+  const song=findSong(holder.dataset.playerSong);
+  if(!e.target.open){demo?.close();demo=null;}
   holder.innerHTML=e.target.open&&song?videoPlayer(song):'';
 },true);
 document.addEventListener('input',e=>{if(e.target.id==='song-search'){filters.query=e.target.value;updateResults();}});
@@ -208,7 +232,7 @@ window.addEventListener('online',updateConnection);window.addEventListener('offl
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 window.addEventListener('appinstalled',()=>{deferredInstall=null;toast('Приложение установлено.');});
 window.addEventListener('focus',refreshDay);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMetronome();if(session?.timer)pauseTimer();}else refreshDay();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(disposeTuner)closeModal();demo?.close();demo=null;stopMetronome();if(session?.timer)pauseTimer();}else refreshDay();});
 window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY){try{state=normalizeState(JSON.parse(e.newValue));render();}catch{}}});
 setInterval(refreshDay,30000);
 render();
@@ -216,3 +240,86 @@ if(!storageOK)toast('Сохранённые данные недоступны. �
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').then(reg=>{
   reg.addEventListener('updatefound',()=>{const worker=reg.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)toast('Доступно обновление. Оно появится после закрытия всех вкладок приложения.');});});
 }).catch(()=>toast('Офлайн-режим пока не включился. Приложение доступно при подключении к сети.'));
+
+window.addEventListener('pagehide',stopExtras);
+
+function openEditor(song){
+  openModal(editor(song,state),'editor-modal');
+  const form=$('#song-form'),words=$('#words'),message=$('[role=alert]',form);
+  const preview=()=>{$('#preview').innerHTML=sheetHTML(words.value);};
+  preview();
+  const align=$('.align',form);
+  let original;
+  align.onclick=()=>{
+    if(original!==undefined){
+      words.value=original;original=undefined;
+      align.textContent='Перенести аккорды из строк над текстом';
+    }else{
+      const converted=alignRows(words.value);
+      if(converted===words.value){message.textContent='Вставьте строку с аккордами через пробелы, а под ней — слова.';return;}
+      if(converted.length>words.maxLength){message.textContent='Слишком длинный текст.';return;}
+      original=words.value;words.value=converted;
+      align.textContent='Отменить перенос';
+    }
+    message.textContent='';preview();
+  };
+  words.oninput=()=>{
+    original=undefined;align.textContent='Перенести аккорды из строк над текстом';preview();
+  };
+  $$('[data-insert]',form).forEach(button=>button.onclick=()=>{
+    words.setRangeText('['+button.dataset.insert+']',words.selectionStart,words.selectionStart,'end');
+    words.focus();words.oninput();
+  });
+  function commit(next){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(next));}
+    catch{message.textContent='Не удалось сохранить. Проверьте свободное место и доступ к хранилищу.';return false;}
+    state=next;storageOK=true;return true;
+  }
+  if(song?.personal)$('.remove',form).onclick=()=>{
+    if(!confirm('Удалить песню из каталога, избранного и истории занятий?'))return;
+    const next=normalizeState({...state,custom:state.custom.filter(s=>s.id!==song.id)});
+    if(commit(next)){closeModal();render();toast('Песня удалена.');}
+  };
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const data=Object.fromEntries(new FormData(form));
+    if(data.sheet.length>words.maxLength){message.textContent='Слишком длинный текст.';return;}
+    const next={...state};
+    let id=song?.id;
+    if(song&&!song.personal){
+      next.sheets={...state.sheets};
+      if(data.sheet.trim())next.sheets[id]=data.sheet.trim();else delete next.sheets[id];
+    }else{
+      const videoId=youtubeId(data.video.trim());
+      if(data.video.trim()&&!videoId){message.textContent='Проверьте ссылку на YouTube.';return;}
+      id??='mine-'+crypto.getRandomValues(new Uint32Array(4)).join('-');
+      const entry=personalSong({...data,id,videoId});
+      if(!entry){message.textContent='Введите название песни.';return;}
+      next.custom=[entry,...state.custom.filter(s=>s.id!==id)];
+    }
+    if(!commit(next))return;
+    if(!song){
+      filters={query:'',language:'all',maxChords:Infinity};
+      if(page!=='library')history.replaceState(null,'','#library');
+    }
+    render();openSong(id);
+  };
+}
+
+// A quiet strum for the traditional arrangements, generated entirely offline.
+async function playDemo(song,button){
+  if(demo){demo.close();demo=null;button.textContent='▶ Сыграть переходы';return;}
+  const ctx=demo=new AudioContext();
+  await ctx.resume();if(ctx!==demo)return;
+  button.textContent='■ Остановить';
+  const base=[40,45,50,55,59,64];
+  song.drill.forEach((c,i)=>CHORDS[c].frets.forEach((f,j)=>{
+    if(f<0)return;
+    const start=ctx.currentTime+.05+i*1.35+j*.024;
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='triangle';osc.frequency.value=440*2**((base[j]+f-69)/12);
+    gain.gain.setValueAtTime(.055,start);gain.gain.exponentialRampToValueAtTime(.0001,start+1.6);
+    osc.connect(gain).connect(ctx.destination);osc.start(start);osc.stop(start+1.6);
+  }));
+  setTimeout(()=>{if(ctx===demo){ctx.close();demo=null;button.textContent='▶ Сыграть переходы';}},song.drill.length*1350+500);
+}

@@ -1,10 +1,18 @@
 import { CHORDS, SONGS } from './data.js';
 export const STORAGE_KEY = 'ladno.v1';
-export const defaults = () => ({ version: 1, settings: { count: 1, language: 'mix', known: ['Em','Am','C','G','D'] }, favorites: [], practice: {}, daily: null });
-const ids = new Set(SONGS.map(s => s.id));
+export const defaults = () => ({ version: 1, settings: { count: 1, language: 'mix', known: ['Em','Am','C','G','D'] }, custom: [], sheets: {}, favorites: [], practice: {}, daily: null });
+import {personalSong} from './songbook.js';
 export function normalizeState(raw) {
   const state = defaults();
   if (!raw || typeof raw !== 'object') return state;
+  const ids=new Set(SONGS.map(s=>s.id));
+  for(const s of SONGS){
+    if(typeof raw.sheets?.[s.id]==='string')state.sheets[s.id]=raw.sheets[s.id].slice(0,30000);
+  }
+  for(const entry of Array.isArray(raw.custom)?raw.custom:[]){
+    const song=personalSong(entry);
+    if(song&&!ids.has(song.id)){state.custom.push(song);ids.add(song.id);}
+  }
   const s = raw.settings;
   if (s && typeof s === 'object') {
     state.settings.count = s.count === 2 ? 2 : 1;
@@ -17,7 +25,7 @@ export function normalizeState(raw) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Array.isArray(songs)) state.practice[date] = [...new Set(songs.filter(id => ids.has(id)))];
     }
   }
-  if (raw.daily && typeof raw.daily.key === 'string' && Array.isArray(raw.daily.ids) && raw.daily.ids.every(id => ids.has(id))) {
+  if (raw.daily && typeof raw.daily.key === 'string' && Array.isArray(raw.daily.ids) && raw.daily.ids.every(id => SONGS.some(s=>s.id===id))) {
     state.daily = { key: raw.daily.key, ids: [...new Set(raw.daily.ids)] };
   }
   return state;
@@ -56,7 +64,7 @@ export function dailySongs(state, day = dateKey()) {
   return state.daily.ids.map(id => SONGS.find(s => s.id === id));
 }
 export function recordPractice(state, id, day = dateKey()) {
-  if (!ids.has(id)) return;
+  if (![...SONGS,...state.custom].some(s=>s.id===id)) return;
   state.practice[day] = [...new Set([...(state.practice[day] || []),id])];
 }
 export function streak(state, today = dateKey()) {
@@ -68,7 +76,7 @@ export function getStats(state, today = dateKey()) {
   const entries = Object.entries(state.practice).filter(([date,songs]) => date <= today && songs.length);
   return { days: entries.length, songs: new Set(entries.flatMap(([,songs])=>songs)).size, streak: streak(state,today) };
 }
-export function filterSongs({query='',language='all',maxChords=8,favorites=null}={}) {
+export function filterSongs({query='',language='all',maxChords=Infinity,favorites=null,catalog=SONGS}={}) {
   const term = query.toLocaleLowerCase('ru').replaceAll('ё','е').trim();
-  return SONGS.filter(s => (language === 'all' || s.lang === language) && s.chords.length <= maxChords && (!favorites || favorites.includes(s.id)) && `${s.title} ${s.artist}`.toLocaleLowerCase('ru').replaceAll('ё','е').includes(term));
+  return catalog.filter(s => (language === 'all' || s.lang === language) && s.chords.length <= maxChords && (!favorites || favorites.includes(s.id)) && `${s.title} ${s.artist}`.toLocaleLowerCase('ru').replaceAll('ё','е').includes(term));
 }

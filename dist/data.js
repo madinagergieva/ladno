@@ -66,3 +66,52 @@ export const TIPS = [
   ['Пусть звучит каждая струна', 'Зажмите аккорд и проведите по струнам по одной. Если звук глухой, придвиньте палец ближе к металлическому порожку.'],
   ['Небольшие шаги работают', 'Не обязательно разучивать всё сразу. Сегодня достаточно пары уверенных переходов и любимого припева.']
 ];
+
+// Traditional melodies, simplified accompaniment in open positions.
+SONGS.push({
+  id:'birch',title:'Во поле берёза стояла',artist:'Русская народная песня',lang:'ru',genre:'Народная',
+  chords:['Am','G','C','E'],drill:['Am','G','C','E','Am'],bpm:70,minutes:10,art:'flower',color:'#d2e3b6',
+  note:'Сначала спойте первую строку и сыграйте по одному удару на каждую смену.',
+  tip:'Оставляйте первый палец рядом с грифом при переходе с E на Am.',
+  arrangement:'Учебный вариант в ля миноре.',source:'https://ru.wikipedia.org/wiki/Во_поле_берёза_стояла',sourceName:'О песне',
+  sheet:`# Куплет 1
+[Am]Во поле бе[G]рёза сто[C]яла,
+[Am]Во поле ку[G]дрявая сто[C]яла.
+[Am]Люли, [E]люли, сто[Am]яла,
+[Am]Люли, [E]люли, сто[Am]яла.
+
+# Куплет 2
+[Am]Некому бе[G]рёзу зало[C]мати,
+[Am]Некому ку[G]дряву зало[C]мати.
+[Am]Люли, [E]люли, зало[Am]мати,
+[Am]Люли, [E]люли, зало[Am]мати.
+
+# Куплет 3
+[Am]Я ж пойду, по[G]гуляю, по[C]гуляю,
+[Am]Белую бе[G]рёзу зало[C]маю.
+[Am]Люли, [E]люли, зало[Am]маю,
+[Am]Люли, [E]люли, зало[Am]маю.`
+},{
+  id:'clementine', title:'Oh My Darling, Clementine',artist:'Американская народная песня',lang:'en',genre:'Фолк',
+  chords:['G','D','C'],drill:['G','D','G','C','G','D','G'],bpm:72,minutes:10,art:'sun',color:'#f5cb92',
+  note:'Попробуйте напевать мелодию и считать до трёх. В упражнении отдельно отработайте формы на четыре счёта.',
+  tip:'Переходите с G на D без спешки, сначала поставьте указательный палец.',
+  arrangement:'Короткая версия в соль мажоре, размер песни 3/4.',source:'https://en.wikipedia.org/wiki/Oh_My_Darling,_Clementine',sourceName:'О песне',
+  sheet:`# Куплет 1
+In a [G]cavern, in a canyon,
+Excavating for a [D]mine,
+Dwelt a [G]miner, forty-[C]niner,
+And his [G]daughter [D]Clemen[G]tine.
+
+# Припев · после каждого куплета
+Oh my [G]darling, oh my darling,
+Oh my darling Clemen[D]tine!
+You are [G]lost and gone for[C]ever,
+Dreadful [G]sorry, [D]Clemen[G]tine.
+
+# Куплет 2
+Light she [G]was and like a fairy,
+And her shoes were number [D]nine,
+Herring [G]boxes without [C]topses,
+Sandals [G]were for [D]Clemen[G]tine.`
+});
